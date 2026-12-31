@@ -77,6 +77,16 @@ describe('Settings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('הקובץ אינו קובץ גיבוי תקין.');
     expect(loadState()).toEqual({ lease, readings });
   });
+
+  it('rejects a backup whose readings break the reading-log rules, naming the reading in Hebrew', async () => {
+    openSettings();
+    importFile(JSON.stringify({ version: 1, lease, readings: [{ date: '2025-02-10', odometer: 100 }] }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('קריאה בקובץ הגיבוי אינה תקינה');
+    expect(alert).toHaveTextContent('10 בפברואר 2025');
+    expect(alert).toHaveTextContent('התאריך מוקדם מתחילת הליסינג.');
+    expect(loadState()).toEqual({ lease, readings });
+  });
 });
 
 describe('Settings before the first reading', () => {

@@ -1,5 +1,6 @@
 import { useId, type ChangeEvent } from 'react';
 import { readBackup, type AppState } from '../storage';
+import { backupErrorMessage } from './backupErrorMessage';
 
 interface ImportBackupButtonProps {
   onImport: (state: AppState) => void;
@@ -17,7 +18,7 @@ export function ImportBackupButton({ onImport, onError }: ImportBackupButtonProp
     const result = readBackup(await file.text());
     input.value = ''; // allow picking the same file again
     if (result.ok) onImport(result.state);
-    else onError(result.message);
+    else onError(backupErrorMessage(result.error));
   }
 
   return (
