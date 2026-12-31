@@ -1,3 +1,4 @@
+import type { ReadingLogError } from './readingLog';
 import type { Lease, OdometerReading } from './types';
 
 export type LeaseError =
@@ -24,7 +25,8 @@ export function validateLease(lease: Lease): LeaseError[] {
 
 export interface ReadingConflict {
   reading: OdometerReading;
-  kind: 'before-lease-start' | 'below-starting-reading';
+  /** The same error kinds the Readings Log rejects new readings with. */
+  kind: Extract<ReadingLogError['kind'], 'before-lease-start' | 'below-starting-reading'>;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../App';
 import { loadState, saveState } from '../storage';
 
@@ -17,7 +17,7 @@ const readings = [
 
 function openSettings() {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'הגדרות' }));
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'הגדרות' }));
 }
 
 function importFile(text: string) {
@@ -34,7 +34,7 @@ describe('Settings', () => {
   it('opens from the Dashboard and returns to it', () => {
     openSettings();
     expect(screen.getByRole('heading', { name: 'הגדרות' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'לוח בקרה' }));
     expect(screen.getByRole('region', { name: 'סקירה' })).toBeInTheDocument();
   });
 
@@ -43,7 +43,7 @@ describe('Settings', () => {
     fireEvent.change(screen.getByLabelText('מכסת ק״מ חופשית'), { target: { value: '40000' } });
     fireEvent.click(screen.getByRole('button', { name: 'שמירת פרטי הליסינג' }));
     expect(loadState()?.lease.freeAllowance).toBe(40_000);
-    fireEvent.click(screen.getByRole('button', { name: 'חזרה' }));
+    fireEvent.click(screen.getByRole('button', { name: 'לוח בקרה' }));
     expect(screen.getByRole('region', { name: 'סקירה' })).toHaveTextContent('38,000');
   });
 
@@ -76,6 +76,20 @@ describe('Settings', () => {
     importFile('not a backup');
     expect(await screen.findByRole('alert')).toHaveTextContent('הקובץ אינו קובץ גיבוי תקין.');
     expect(loadState()).toEqual({ lease, readings });
+  });
+});
+
+describe('Settings before the first reading', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    saveState({ lease, readings: [] });
+  });
+
+  it('is reachable from the tab bar while the first reading is still missing', () => {
+    openSettings();
+    expect(screen.getByRole('heading', { name: 'הגדרות' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'לוח בקרה' }));
+    expect(screen.getByRole('heading', { name: 'קריאת מונה ראשונה' })).toBeInTheDocument();
   });
 });
 

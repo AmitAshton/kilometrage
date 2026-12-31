@@ -1,25 +1,20 @@
 import { useState } from 'react';
-import { findReadingConflicts, type ReadingConflict } from '../domain';
+import { findReadingConflicts } from '../domain';
 import { formatDate, formatKm } from '../format';
 import type { AppState } from '../storage';
 import { exportBackup } from './backupFile';
 import { ImportBackupButton } from './ImportBackupButton';
 import { LeaseForm } from './LeaseForm';
+import { readingLogErrorMessage } from './readingLogErrorMessage';
 
 interface SettingsScreenProps {
   state: AppState;
   onChange: (state: AppState) => void;
-  onBack: () => void;
 }
 
 type Notice = { kind: 'status' | 'alert'; message: string } | undefined;
 
-const CONFLICT_MESSAGES: Record<ReadingConflict['kind'], string> = {
-  'before-lease-start': 'לפני תחילת הליסינג',
-  'below-starting-reading': 'נמוכה מקריאת המונה ההתחלתית',
-};
-
-export function SettingsScreen({ state, onChange, onBack }: SettingsScreenProps) {
+export function SettingsScreen({ state, onChange }: SettingsScreenProps) {
   const [notice, setNotice] = useState<Notice>();
   // Bumped on import so the Lease form shows the restored values.
   const [formKey, setFormKey] = useState(0);
@@ -27,11 +22,6 @@ export function SettingsScreen({ state, onChange, onBack }: SettingsScreenProps)
 
   return (
     <section aria-labelledby="settings-title" className="screen">
-      <div className="screen-toolbar">
-        <button type="button" className="button-link" onClick={onBack}>
-          חזרה
-        </button>
-      </div>
       <h2 id="settings-title">הגדרות</h2>
 
       <h3 className="section-title">פרטי הליסינג</h3>
@@ -51,7 +41,7 @@ export function SettingsScreen({ state, onChange, onBack }: SettingsScreenProps)
           <ul>
             {conflicts.map(({ reading, kind }) => (
               <li key={reading.date}>
-                {formatDate(reading.date)}: {formatKm(reading.odometer)} ק״מ — {CONFLICT_MESSAGES[kind]}
+                {formatDate(reading.date)}: {formatKm(reading.odometer)} ק״מ — {readingLogErrorMessage({ kind })}
               </li>
             ))}
           </ul>

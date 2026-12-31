@@ -224,11 +224,20 @@ body {
   background: var(--ring-color);
 }
 
-/* Navigation & secondary actions */
-.app-header {
+/* Form feedback & secondary actions */
+.form-error {
+  margin: 0;
+  padding: 12px var(--space);
+  border-radius: 12px;
+  color: var(--color-bad);
+  background: color-mix(in srgb, var(--color-bad) 12%, transparent);
+  font-size: 15px;
+}
+
+.form-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .button-link {
@@ -243,14 +252,20 @@ body {
 
 .button-secondary {
   display: block;
+  font: inherit;
   font-size: 17px;
   font-weight: 600;
   text-align: center;
   color: var(--color-accent);
   background: var(--color-card);
+  border: none;
   border-radius: 12px;
   padding: 14px;
   cursor: pointer;
+}
+
+.button-destructive {
+  color: var(--color-bad);
 }
 
 .visually-hidden {
@@ -262,10 +277,7 @@ body {
   white-space: nowrap;
 }
 
-.screen-toolbar {
-  margin-bottom: 4px;
-}
-
+/* Settings */
 .section-title {
   margin: var(--space) 4px 8px;
   font-size: 13px;
@@ -322,4 +334,97 @@ body {
 
 .restore {
   margin-top: calc(var(--space) * 2);
+}
+
+/* Readings Log */
+.reading-list {
+  list-style: none;
+  margin: var(--space) 0 0;
+  padding-block: 0;
+  min-height: 0;
+}
+
+.reading-list:empty {
+  display: none;
+}
+
+.reading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding-block: 8px;
+  border-bottom: 0.5px solid var(--color-separator);
+}
+
+.reading-row:last-child {
+  border-bottom: none;
+}
+
+.reading-row-editing {
+  display: block;
+  padding-block: var(--space);
+}
+
+.reading-row-editing .card {
+  background: var(--color-bg);
+}
+
+.reading-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reading-odometer {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-date {
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.reading-actions {
+  display: flex;
+}
+
+.reading-actions .button-link {
+  font-size: 15px;
+  padding: 8px;
+}
+
+/* Tab bar */
+.app-with-tabs {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 64px);
+}
+
+.tab-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--color-card) 85%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-top: 0.5px solid var(--color-separator);
+}
+
+.tab {
+  flex: 1;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 52px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+}
+
+.tab[aria-current='page'] {
+  color: var(--color-accent);
 }

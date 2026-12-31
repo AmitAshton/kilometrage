@@ -1,49 +1,68 @@
 import { useState } from 'react';
-import { analyzeLease } from './domain';
+import { addReading, analyzeLease, deleteReading, editReading, type ReadingLogResult } from './domain';
 import { loadState, saveState, type AppState } from './storage';
 import { Dashboard } from './ui/Dashboard';
 import { FirstReadingScreen } from './ui/FirstReadingScreen';
+import { ReadingsLogScreen } from './ui/ReadingsLogScreen';
 import { SettingsScreen } from './ui/SettingsScreen';
 import { SetupScreen } from './ui/SetupScreen';
-
-type View = 'main' | 'settings';
+import { TabBar, type View } from './ui/TabBar';
 
 export function App() {
   const [state, setState] = useState<AppState | undefined>(() => loadState());
-  const [view, setView] = useState<View>('main');
+  const [view, setView] = useState<View>('dashboard');
 
   function update(next: AppState) {
     saveState(next);
     setState(next);
   }
 
+  // Settings must be reachable as soon as a Lease exists, even before the first reading.
+  const showTabs = state !== undefined;
+
   return (
-    <div className="app">
+    <div className={showTabs ? 'app app-with-tabs' : 'app'}>
       <header className="app-header">
         <h1>קילומטראז׳</h1>
-        {state && view === 'main' && (
-          <button type="button" className="button-link" onClick={() => setView('settings')}>
-            הגדרות
-          </button>
-        )}
       </header>
       <main className="app-content">
-        {state && view === 'settings' ? (
-          <SettingsScreen state={state} onChange={update} onBack={() => setView('main')} />
-        ) : (
-          <Screen state={state} onChange={update} />
-        )}
+        <Screen state={state} view={view} onChange={update} />
       </main>
+      {showTabs && <TabBar view={view} onChange={setView} />}
     </div>
   );
 }
 
-function Screen({ state, onChange }: { state: AppState | undefined; onChange: (s: AppState) => void }) {
+interface ScreenProps {
+  state: AppState | undefined;
+  view: View;
+  onChange: (s: AppState) => void;
+}
+
+function Screen({ state, view, onChange }: ScreenProps) {
   if (!state) return <SetupScreen onSubmit={(lease) => onChange({ lease, readings: [] })} onRestore={onChange} />;
+
+  if (view === 'settings') return <SettingsScreen state={state} onChange={onChange} />;
+
+  /** Saves a new log, or hands the typed error back to the form. */
+  function apply(result: ReadingLogResult) {
+    if (!result.ok) return result.error;
+    onChange({ ...state!, readings: result.log });
+    return undefined;
+  }
+  const add = (reading: Parameters<typeof addReading>[2]) => apply(addReading(state.lease, state.readings, reading));
+
   const snapshot = analyzeLease(state.lease, state.readings);
-  if (!snapshot) {
+  if (!snapshot) return <FirstReadingScreen onSubmit={add} />;
+
+  if (view === 'readings') {
     return (
-      <FirstReadingScreen lease={state.lease} onSubmit={(reading) => onChange({ ...state, readings: [reading] })} />
+      <ReadingsLogScreen
+        readings={state.readings}
+        onAdd={add}
+        onEdit={(originalDate, reading) => apply(editReading(state.lease, state.readings, originalDate, reading))}
+        onDelete={(date) => apply(deleteReading(state.readings, date))}
+      />
     );
   }
   return <Dashboard snapshot={snapshot} />;
