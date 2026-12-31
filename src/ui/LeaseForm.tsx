@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import type { Lease } from '../domain';
+import { validateLease, type Lease, type LeaseError } from '../domain';
+
+const LEASE_ERROR_MESSAGES: Record<LeaseError['kind'], string> = {
+  'lease-end-before-start': 'סיום הליסינג חייב להיות באותו יום או אחרי תחילתו.',
+  'invalid-free-allowance': 'מכסת הק״מ החופשית חייבת להיות מספר שלם וחיובי.',
+  'invalid-overage-rate': 'תעריף החריגה חייב להיות 0 או יותר.',
+  'invalid-starting-reading': 'קריאת המונה ההתחלתית חייבת להיות 0 או יותר.',
+};
 
 interface LeaseFormProps {
   initial?: Lease;
@@ -7,23 +14,27 @@ interface LeaseFormProps {
   onSubmit: (lease: Lease) => void;
 }
 
-/** Lease parameters form. Reusable by Settings (#7). */
+/** Lease parameters form; validates with `validateLease` before submitting. */
 export function LeaseForm({ initial, submitLabel, onSubmit }: LeaseFormProps) {
   const [leaseStart, setLeaseStart] = useState(initial?.leaseStart ?? '');
   const [leaseEnd, setLeaseEnd] = useState(initial?.leaseEnd ?? '');
   const [freeAllowance, setFreeAllowance] = useState(initial ? String(initial.freeAllowance) : '');
   const [overageRate, setOverageRate] = useState(initial ? String(initial.overageRate) : '');
   const [startingReading, setStartingReading] = useState(String(initial?.startingReading ?? 0));
+  const [errors, setErrors] = useState<LeaseError[]>([]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    onSubmit({
+    const lease: Lease = {
       leaseStart,
       leaseEnd,
       freeAllowance: Number(freeAllowance),
       overageRate: Number(overageRate),
       startingReading: Number(startingReading),
-    });
+    };
+    const found = validateLease(lease);
+    setErrors(found);
+    if (found.length === 0) onSubmit(lease);
   }
 
   return (
@@ -38,7 +49,6 @@ export function LeaseForm({ initial, submitLabel, onSubmit }: LeaseFormProps) {
           <input
             type="date"
             required
-            min={leaseStart || undefined}
             value={leaseEnd}
             onChange={(e) => setLeaseEnd(e.target.value)}
           />
@@ -80,6 +90,13 @@ export function LeaseForm({ initial, submitLabel, onSubmit }: LeaseFormProps) {
           />
         </label>
       </div>
+      {errors.length > 0 && (
+        <div role="alert" className="form-errors">
+          {errors.map((error) => (
+            <p key={error.kind}>{LEASE_ERROR_MESSAGES[error.kind]}</p>
+          ))}
+        </div>
+      )}
       <button type="submit" className="button-primary">
         {submitLabel}
       </button>
