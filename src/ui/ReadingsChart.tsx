@@ -35,7 +35,7 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
         </li>
         <li>
           <span className="line-key line-key-ideal" aria-hidden="true" />
-          {IDEAL_NAME}
+          {IDEAL_NAME} עד {formatKm(chart.freeAllowance)} ק״מ
         </li>
       </ul>
       <div className="chart-plot" dir="ltr" aria-hidden="true">
@@ -60,7 +60,9 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
             interval={0}
           />
           <YAxis
-            domain={[0, 'auto']}
+            domain={[0, chart.kilometerTicks.at(-1)!]}
+            ticks={chart.kilometerTicks}
+            interval={0}
             tickFormatter={(km: number) => formatKm(km)}
             tickLine={false}
             axisLine={false}
@@ -87,19 +89,6 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
             activeDot={{ r: 6, className: 'chart-dot' }}
             className="chart-readings"
             isAnimationActive={false}
-          />
-          <ReferenceDot
-            x={chart.freeAllowance.day}
-            y={chart.freeAllowance.kilometers}
-            r={0}
-            // Below-left of the ideal line's end, clear of the readings label above.
-            label={{
-              value: formatKm(chart.freeAllowance.kilometers),
-              position: 'left',
-              dy: 18,
-              className: 'chart-end-label',
-              fill: 'var(--color-text-secondary)',
-            }}
           />
           <ReferenceDot
             x={chart.latest.day}
