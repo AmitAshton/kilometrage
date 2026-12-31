@@ -1,4 +1,5 @@
 import { addDays, daysBetween } from './dates';
+import { leaseKilometersAt, leaseTermOf } from './lease';
 import { readingsWithinLease } from './leaseRules';
 import type { CalendarDate, Lease, OdometerReading } from './types';
 
@@ -68,11 +69,11 @@ export function analyzeLease(lease: Lease, allReadings: OdometerReading[]): Leas
   const latest = latestReading(readings);
   if (!latest) return undefined;
 
-  const leaseTerm = daysBetween(lease.leaseStart, lease.leaseEnd) + 1;
+  const leaseTerm = leaseTermOf(lease);
   const daysSinceStart = daysBetween(lease.leaseStart, latest.date);
   const leaseEnded = daysSinceStart >= leaseTerm;
   const elapsedDays = Math.min(daysSinceStart, leaseTerm);
-  const leaseKilometers = latest.odometer - lease.startingReading;
+  const leaseKilometers = leaseKilometersAt(lease, latest);
   const remainingKilometers = Math.max(0, lease.freeAllowance - leaseKilometers);
   const remainingDays = leaseTerm - elapsedDays;
   const percentAllowanceUsed = (leaseKilometers / lease.freeAllowance) * 100;

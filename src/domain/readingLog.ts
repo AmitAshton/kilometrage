@@ -1,4 +1,5 @@
 import { daysBetween } from './dates';
+import { byDate } from './lease';
 import { readingConflictKind } from './leaseRules';
 import type { CalendarDate, Lease, OdometerReading } from './types';
 
@@ -10,8 +11,6 @@ export type ReadingLogError =
   | { kind: 'non-monotonic'; conflict: 'below-earlier' | 'above-later'; reading: OdometerReading };
 
 export type ReadingLogResult = { ok: true; log: OdometerReading[] } | { ok: false; error: ReadingLogError };
-
-const byDate = (a: OdometerReading, b: OdometerReading) => daysBetween(b.date, a.date);
 
 export function addReading(lease: Lease, log: OdometerReading[], reading: OdometerReading): ReadingLogResult {
   const conflict = readingConflictKind(lease, reading);

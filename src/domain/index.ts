@@ -9,3 +9,4 @@ export {
 export * from './leaseRules';
 export * from './readingLog';
 export * from './leaseChart';
+export { byDate, leaseKilometersAt, leaseTermOf } from './lease';

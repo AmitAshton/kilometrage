@@ -1,4 +1,5 @@
-import { daysBetween } from './dates';
+import { addMonths, daysBetween } from './dates';
+import { byDate, leaseKilometersAt, leaseTermOf } from './lease';
 import { readingsWithinLease } from './leaseRules';
 import type { CalendarDate, Lease, OdometerReading } from './types';
 
@@ -38,7 +39,7 @@ export interface LeaseChart {
 /** Readings that break a Lease rule (listed as conflicts in Settings) are left out. */
 export function buildLeaseChart(lease: Lease, readings: OdometerReading[]): LeaseChart {
   // Days are counted like Elapsed Days, so a reading dated Lease End sits on the Lease End point.
-  const leaseEndDay = daysBetween(lease.leaseStart, lease.leaseEnd);
+  const leaseEndDay = leaseTermOf(lease) - 1;
   const idealAt = (day: number) => (leaseEndDay === 0 ? lease.freeAllowance : (lease.freeAllowance * day) / leaseEndDay);
   const point = (date: CalendarDate, leaseKilometers: number): ChartPoint => {
     const day = daysBetween(lease.leaseStart, date);
@@ -47,8 +48,8 @@ export function buildLeaseChart(lease: Lease, readings: OdometerReading[]): Leas
       : { day, date, leaseKilometers, idealKilometers: idealAt(day) };
   };
 
-  const sorted = readingsWithinLease(lease, readings).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const points = sorted.map((r) => point(r.date, r.odometer - lease.startingReading));
+  const sorted = readingsWithinLease(lease, readings).sort(byDate);
+  const points = sorted.map((r) => point(r.date, leaseKilometersAt(lease, r)));
   if (points[0]?.day !== 0) points.unshift(point(lease.leaseStart, 0));
   const latest = points[points.length - 1];
   if (!points.some((p) => p.day === leaseEndDay)) {
@@ -80,13 +81,4 @@ function axisTicks(leaseStart: CalendarDate, leaseEnd: CalendarDate, leaseEndDay
   }
   ticks.push({ day: leaseEndDay, date: leaseEnd });
   return ticks;
-}
-
-/** Same day-of-month `months` later, clamped to the month's last day. */
-function addMonths(date: CalendarDate, months: number): CalendarDate {
-  const [y, m, d] = date.split('-').map(Number);
-  const target = new Date(Date.UTC(y, m - 1 + months, 1));
-  const lastDayOfMonth = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(d, lastDayOfMonth));
-  return target.toISOString().slice(0, 10);
 }

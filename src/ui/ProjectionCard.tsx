@@ -1,5 +1,6 @@
 import type { LeaseSnapshot } from '../domain';
 import { formatDate, formatIls, formatKm } from '../format';
+import { StatusIcon } from './paceStatus';
 
 /**
  * Projected Kilometers at Lease End with the projected Overage and Overage Cost,
@@ -30,9 +31,7 @@ export function ProjectionCard({ snapshot }: { snapshot: LeaseSnapshot }) {
           <>
             <div className="stat-row">
               <dt>
-                <span className="status-icon status-well-over" aria-hidden="true">
-                  !
-                </span>
+                <StatusIcon status="well-over" />
                 {leaseEnded ? 'חריגה' : 'חריגה צפויה'}
               </dt>
               <dd>
@@ -51,9 +50,7 @@ export function ProjectionCard({ snapshot }: { snapshot: LeaseSnapshot }) {
         ) : (
           <div className="stat-row">
             <dt>
-              <span className="status-icon status-on-track" aria-hidden="true">
-                ✓
-              </span>
+              <StatusIcon status="on-track" />
               ק״מ פנויים
             </dt>
             <dd className="spare">

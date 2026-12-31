@@ -1,11 +1,6 @@
-import type { LeaseSnapshot, Pace, PaceStatus } from '../domain';
+import type { LeaseSnapshot, Pace } from '../domain';
 import { formatPace } from '../format';
-
-const STATUS: Record<PaceStatus, { label: string; icon: string }> = {
-  'on-track': { label: 'בקצב תקין', icon: '✓' },
-  'slightly-over': { label: 'מעט מעל קצב היעד', icon: '!' },
-  'well-over': { label: 'הרבה מעל קצב היעד', icon: '!!' },
-};
+import { PACE_STATUS, StatusIcon } from './paceStatus';
 
 /**
  * Current Pace, Recent Pace (when there is enough data), Target Pace and Remaining Target Pace as stat rows, headed by
@@ -18,10 +13,8 @@ export function PaceCard({ snapshot }: { snapshot: LeaseSnapshot }) {
       <h2 className="card-title">קצב</h2>
       {paceStatus ? (
         <p className={`pace-status status-${paceStatus}`}>
-          <span className="status-icon" aria-hidden="true">
-            {STATUS[paceStatus].icon}
-          </span>
-          {STATUS[paceStatus].label}
+          <StatusIcon status={paceStatus} />
+          {PACE_STATUS[paceStatus].label}
         </p>
       ) : (
         <p className="card-note">הקצב הנוכחי יוצג החל מהיום השני של הליסינג.</p>

@@ -10,11 +10,7 @@ import {
 } from 'recharts';
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
 import type { ChartPoint, LeaseChart } from '../domain';
-import { formatDate, formatKm } from '../format';
-
-// Short Hebrew month + year for the time axis, e.g. "מרץ 25".
-const tickDateFormat = new Intl.DateTimeFormat('he-IL', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-const formatTickDate = (date: string) => tickDateFormat.format(new Date(`${date}T00:00:00Z`));
+import { formatDate, formatKm, formatMonthYear } from '../format';
 
 const READINGS_NAME = 'ק״מ בליסינג';
 const IDEAL_NAME = 'מסלול אידיאלי';
@@ -55,7 +51,10 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
             type="number"
             domain={[0, chart.lastDay]}
             ticks={chart.ticks.map((t) => t.day)}
-            tickFormatter={(day: number) => formatTickDate(dateOfDay.get(day) ?? '')}
+            tickFormatter={(day: number) => {
+              const date = dateOfDay.get(day);
+              return date ? formatMonthYear(date) : '';
+            }}
             tickLine={false}
             className="chart-axis"
             interval={0}
