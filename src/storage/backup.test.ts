@@ -38,20 +38,17 @@ describe('backup', () => {
 
   const withReadings = (readings: AppState['readings']) => serialize({ ...state, readings });
 
-  it('rejects a reading dated before Lease Start', () => {
-    const reading = { date: '2025-02-10', odometer: 100 };
-    expect(readBackup(withReadings([reading]))).toEqual({
-      ok: false,
-      error: { kind: 'invalid-reading', reading, error: { kind: 'before-lease-start' } },
-    });
-  });
-
-  it('rejects a reading below the Starting Reading', () => {
-    const text = serialize({ ...state, lease: { ...state.lease, startingReading: 5_000 } });
-    expect(readBackup(text)).toEqual({
-      ok: false,
-      error: { kind: 'invalid-reading', reading: state.readings[0], error: { kind: 'below-starting-reading' } },
-    });
+  it('round-trips a state with Conflicting Readings, so every export imports again', () => {
+    // Settings keeps readings that conflict with an edited Lease; the export must still restore.
+    const conflicting: AppState = {
+      lease: { ...state.lease, leaseStart: '2025-04-01', startingReading: 2_500 },
+      readings: [
+        { date: '2025-03-20', odometer: 900 },
+        { date: '2025-04-10', odometer: 2_000 },
+        { date: '2025-05-01', odometer: 3_000 },
+      ],
+    };
+    expect(readBackup(serialize(conflicting))).toEqual({ ok: true, state: conflicting });
   });
 
   it('rejects two readings on the same date', () => {

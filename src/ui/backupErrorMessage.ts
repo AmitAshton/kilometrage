@@ -13,6 +13,8 @@ export function backupErrorMessage(error: BackupError): string {
     case 'invalid-lease':
       return 'קובץ הגיבוי פגום או חסרים בו נתונים.';
     case 'invalid-reading':
-      return `קריאה בקובץ הגיבוי אינה תקינה (${formatDate(error.reading.date)}): ${readingLogErrorMessage(error.error)}`;
+      return error.error.kind === 'duplicate-date'
+        ? `בקובץ הגיבוי יש שתי קריאות בתאריך ${formatDate(error.reading.date)}.`
+        : `קריאה בקובץ הגיבוי אינה תקינה (${formatDate(error.reading.date)}): ${readingLogErrorMessage(error.error)}`;
   }
 }

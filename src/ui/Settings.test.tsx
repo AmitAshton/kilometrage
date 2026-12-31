@@ -78,13 +78,16 @@ describe('Settings', () => {
     expect(loadState()).toEqual({ lease, readings });
   });
 
-  it('rejects a backup whose readings break the reading-log rules, naming the reading in Hebrew', async () => {
+  it('rejects a backup with two readings on one date, naming the date in Hebrew', async () => {
     openSettings();
-    importFile(JSON.stringify({ version: 1, lease, readings: [{ date: '2025-02-10', odometer: 100 }] }));
+    const duplicated = [
+      { date: '2025-04-10', odometer: 2_000 },
+      { date: '2025-04-10', odometer: 2_100 },
+    ];
+    importFile(JSON.stringify({ version: 1, lease, readings: duplicated }));
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('קריאה בקובץ הגיבוי אינה תקינה');
-    expect(alert).toHaveTextContent('10 בפברואר 2025');
-    expect(alert).toHaveTextContent('התאריך מוקדם מתחילת הליסינג.');
+    expect(alert).toHaveTextContent('בקובץ הגיבוי יש שתי קריאות בתאריך 10 באפריל 2025.');
+    expect(alert).not.toHaveTextContent('יומן הקריאות');
     expect(loadState()).toEqual({ lease, readings });
   });
 });
