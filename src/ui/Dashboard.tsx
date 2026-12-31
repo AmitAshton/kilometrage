@@ -1,9 +1,10 @@
-import type { LeaseSnapshot } from '../domain';
+import type { LeaseChart, LeaseSnapshot } from '../domain';
 import { formatDate, formatKm } from '../format';
+import { ReadingsChart } from './ReadingsChart';
 import { UsageRing } from './UsageRing';
 
 /** Renders only snapshot values; no arithmetic here. */
-export function Dashboard({ snapshot }: { snapshot: LeaseSnapshot }) {
+export function Dashboard({ snapshot, chart }: { snapshot: LeaseSnapshot; chart?: LeaseChart }) {
   return (
     <>
       <section className="card hero" aria-label="סקירה">
@@ -22,6 +23,11 @@ export function Dashboard({ snapshot }: { snapshot: LeaseSnapshot }) {
           percentLeaseTermElapsed={snapshot.percentLeaseTermElapsed}
         />
       </section>
+      {chart && (
+        <section className="card" aria-label="גרף קריאות">
+          <ReadingsChart chart={chart} />
+        </section>
+      )}
     </>
   );
 }

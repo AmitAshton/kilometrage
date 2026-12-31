@@ -428,3 +428,112 @@ body {
 .tab[aria-current='page'] {
   color: var(--color-accent);
 }
+
+/* Readings chart (Recharts). Colors via CSS so light/dark follow the theme;
+   CSS beats Recharts' presentation attributes. */
+.readings-chart {
+  margin: 0;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.line-key {
+  display: inline-block;
+  width: 16px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--color-accent);
+}
+
+.line-key-ideal {
+  border-top: 1.5px dashed var(--color-text-secondary);
+}
+
+.chart-plot {
+  font-size: 11px;
+}
+
+.chart-axis .recharts-cartesian-axis-tick-value {
+  fill: var(--color-text-secondary);
+}
+
+.chart-axis .recharts-cartesian-axis-line {
+  stroke: var(--color-separator);
+}
+
+.readings-chart .recharts-cartesian-grid line {
+  stroke: var(--color-separator);
+  stroke-width: 1px;
+  stroke-dasharray: none;
+  opacity: 0.6;
+}
+
+.chart-ideal .recharts-curve {
+  stroke: var(--color-text-secondary);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+}
+
+.chart-readings .recharts-curve {
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--color-accent);
+  stroke: var(--color-card);
+  stroke-width: 2px;
+}
+
+.chart-end-label {
+  font-size: 12px;
+  /* Surface-colored halo keeps the label legible where a line passes under it. */
+  paint-order: stroke;
+  stroke: var(--color-card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart-end-label-strong {
+  font-weight: 600;
+}
+
+.chart-cursor {
+  stroke: var(--color-separator);
+  stroke-width: 1px;
+}
+
+.chart-tooltip {
+  background: var(--color-card);
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--color-text);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.chart-tooltip p {
+  margin: 2px 0;
+  white-space: nowrap;
+}
+
+.chart-tooltip-date {
+  color: var(--color-text-secondary);
+}
+
+.chart-title {
+  font-size: 17px;
+  font-weight: 600;
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addReading, analyzeLease, deleteReading, editReading, type ReadingLogResult } from './domain';
+import { addReading, analyzeLease, buildLeaseChart, deleteReading, editReading, type ReadingLogResult } from './domain';
 import { loadState, saveState, type AppState } from './storage';
 import { Dashboard } from './ui/Dashboard';
 import { FirstReadingScreen } from './ui/FirstReadingScreen';
@@ -65,5 +65,5 @@ function Screen({ state, view, onChange }: ScreenProps) {
       />
     );
   }
-  return <Dashboard snapshot={snapshot} />;
+  return <Dashboard snapshot={snapshot} chart={buildLeaseChart(state.lease, state.readings)} />;
 }
