@@ -1,36 +1,64 @@
 import { useState } from 'react';
-import { analyzeLease } from './domain';
+import { addReading, analyzeLease, deleteReading, editReading, type ReadingLogResult } from './domain';
 import { loadState, saveState, type AppState } from './storage';
 import { Dashboard } from './ui/Dashboard';
 import { FirstReadingScreen } from './ui/FirstReadingScreen';
+import { ReadingsLogScreen } from './ui/ReadingsLogScreen';
 import { SetupScreen } from './ui/SetupScreen';
+import { TabBar, type View } from './ui/TabBar';
 
 export function App() {
   const [state, setState] = useState<AppState | undefined>(() => loadState());
+  const [view, setView] = useState<View>('dashboard');
 
   function update(next: AppState) {
     saveState(next);
     setState(next);
   }
 
+  const showTabs = state !== undefined && state.readings.length > 0;
+
   return (
-    <div className="app">
+    <div className={showTabs ? 'app app-with-tabs' : 'app'}>
       <header className="app-header">
         <h1>קילומטראז׳</h1>
       </header>
       <main className="app-content">
-        <Screen state={state} onChange={update} />
+        <Screen state={state} view={view} onChange={update} />
       </main>
+      {showTabs && <TabBar view={view} onChange={setView} />}
     </div>
   );
 }
 
-function Screen({ state, onChange }: { state: AppState | undefined; onChange: (s: AppState) => void }) {
+interface ScreenProps {
+  state: AppState | undefined;
+  view: View;
+  onChange: (s: AppState) => void;
+}
+
+function Screen({ state, view, onChange }: ScreenProps) {
   if (!state) return <SetupScreen onSubmit={(lease) => onChange({ lease, readings: [] })} />;
+
+  /** Saves a new log, or hands the typed error back to the form. */
+  function apply(result: ReadingLogResult) {
+    if (!result.ok) return result.error;
+    onChange({ ...state!, readings: result.log });
+    return undefined;
+  }
+  const add = (reading: Parameters<typeof addReading>[2]) => apply(addReading(state.lease, state.readings, reading));
+
   const snapshot = analyzeLease(state.lease, state.readings);
-  if (!snapshot) {
+  if (!snapshot) return <FirstReadingScreen onSubmit={add} />;
+
+  if (view === 'readings') {
     return (
-      <FirstReadingScreen lease={state.lease} onSubmit={(reading) => onChange({ ...state, readings: [reading] })} />
+      <ReadingsLogScreen
+        readings={state.readings}
+        onAdd={add}
+        onEdit={(originalDate, reading) => apply(editReading(state.lease, state.readings, originalDate, reading))}
+        onDelete={(date) => apply(deleteReading(state.readings, date))}
+      />
     );
   }
   return <Dashboard snapshot={snapshot} />;
