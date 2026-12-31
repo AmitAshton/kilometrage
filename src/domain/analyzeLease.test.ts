@@ -298,3 +298,31 @@ describe('analyzeLease: Recent Pace', () => {
     });
   });
 });
+
+describe('analyzeLease: readings that conflict with the Lease', () => {
+  it('ignores readings below the Starting Reading', () => {
+    // The Starting Reading was raised in Settings after these readings were logged.
+    const snapshot = analyzeLease({ ...referenceLease, startingReading: 3_000 }, [
+      { date: '2025-05-10', odometer: 2_000 },
+      { date: '2025-05-20', odometer: 4_000 },
+    ]);
+    expect(snapshot?.leaseKilometers).toBe(1_000);
+    expect(snapshot?.recentPace).toBeUndefined();
+  });
+
+  it('ignores readings dated before Lease Start', () => {
+    // Lease Start was moved later in Settings.
+    const snapshot = analyzeLease({ ...referenceLease, leaseStart: '2025-04-01' }, [
+      { date: '2025-03-20', odometer: 900 },
+      { date: '2025-04-11', odometer: 2_000 },
+    ]);
+    expect(snapshot?.elapsedDays).toBe(10);
+    expect(snapshot?.leaseKilometers).toBe(2_000);
+    expect(snapshot?.recentPace).toBeUndefined();
+  });
+
+  it('has no snapshot when every reading conflicts', () => {
+    const snapshot = analyzeLease({ ...referenceLease, startingReading: 3_000 }, referenceReadings);
+    expect(snapshot).toBeUndefined();
+  });
+});

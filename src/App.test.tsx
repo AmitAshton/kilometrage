@@ -104,6 +104,12 @@ describe('Readings Log', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^מחיקת הקריאה/ })[0]);
     expect(loadState()?.readings).toEqual([{ date: '2025-04-10', odometer: 2_000 }]);
   });
+
+  it('keeps the log reachable when every reading conflicts with the Lease', () => {
+    saveState({ lease: { ...lease, startingReading: 5_000 }, readings: [{ date: '2025-04-10', odometer: 2_000 }] });
+    openReadingsLog();
+    expect(within(readingList()).getAllByRole('listitem')).toHaveLength(1);
+  });
 });
 
 describe('first reading', () => {

@@ -52,8 +52,7 @@ function Screen({ state, view, onChange }: ScreenProps) {
   }
   const add = (reading: Parameters<typeof addReading>[2]) => apply(addReading(state.lease, state.readings, reading));
 
-  const snapshot = analyzeLease(state.lease, state.readings);
-  if (!snapshot) return <FirstReadingScreen onSubmit={add} />;
+  if (state.readings.length === 0) return <FirstReadingScreen onSubmit={add} />;
 
   if (view === 'readings') {
     return (
@@ -65,5 +64,8 @@ function Screen({ state, view, onChange }: ScreenProps) {
       />
     );
   }
+  // Undefined when every reading conflicts with the Lease (listed in Settings).
+  const snapshot = analyzeLease(state.lease, state.readings);
+  if (!snapshot) return <FirstReadingScreen onSubmit={add} />;
   return <Dashboard snapshot={snapshot} chart={buildLeaseChart(state.lease, state.readings)} />;
 }

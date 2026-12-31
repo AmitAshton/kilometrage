@@ -1,4 +1,5 @@
 import { daysBetween } from './dates';
+import { readingsWithinLease } from './leaseRules';
 import type { CalendarDate, Lease, OdometerReading } from './types';
 
 /**
@@ -34,6 +35,7 @@ export interface LeaseChart {
   freeAllowance: { day: number; kilometers: number };
 }
 
+/** Readings that break a Lease rule (listed as conflicts in Settings) are left out. */
 export function buildLeaseChart(lease: Lease, readings: OdometerReading[]): LeaseChart {
   // Days are counted like Elapsed Days, so a reading dated Lease End sits on the Lease End point.
   const leaseEndDay = daysBetween(lease.leaseStart, lease.leaseEnd);
@@ -45,7 +47,7 @@ export function buildLeaseChart(lease: Lease, readings: OdometerReading[]): Leas
       : { day, date, leaseKilometers, idealKilometers: idealAt(day) };
   };
 
-  const sorted = [...readings].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const sorted = readingsWithinLease(lease, readings).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const points = sorted.map((r) => point(r.date, r.odometer - lease.startingReading));
   if (points[0]?.day !== 0) points.unshift(point(lease.leaseStart, 0));
   const latest = points[points.length - 1];

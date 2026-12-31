@@ -1,4 +1,5 @@
 import { addDays, daysBetween } from './dates';
+import { readingsWithinLease } from './leaseRules';
 import type { CalendarDate, Lease, OdometerReading } from './types';
 
 /**
@@ -57,7 +58,9 @@ const DAYS_PER_MONTH = 365.25 / 12;
 
 const pace = (kmPerDay: number): Pace => ({ kmPerDay, kmPerMonth: kmPerDay * DAYS_PER_MONTH });
 
-export function analyzeLease(lease: Lease, readings: OdometerReading[]): LeaseSnapshot | undefined {
+/** Readings that break a Lease rule (listed as conflicts in Settings) are ignored. */
+export function analyzeLease(lease: Lease, allReadings: OdometerReading[]): LeaseSnapshot | undefined {
+  const readings = readingsWithinLease(lease, allReadings);
   const latest = latestReading(readings);
   if (!latest) return undefined;
 

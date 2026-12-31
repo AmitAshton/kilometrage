@@ -108,3 +108,17 @@ describe('buildLeaseChart', () => {
     expect(chart.freeAllowance).toEqual({ day: 1095, kilometers: 45_000 });
   });
 });
+
+describe('buildLeaseChart: readings that conflict with the Lease', () => {
+  it('leaves out readings dated before Lease Start or below the Starting Reading', () => {
+    const chart = buildLeaseChart({ ...referenceLease, leaseStart: '2025-04-01', startingReading: 1_000 }, [
+      { date: '2025-03-20', odometer: 1_500 },
+      { date: '2025-04-05', odometer: 900 },
+      { date: '2025-04-10', odometer: 2_000 },
+    ]);
+    expect(readingsLine(chart)).toEqual([
+      ['2025-04-01', 0],
+      ['2025-04-10', 1_000],
+    ]);
+  });
+});
