@@ -7,6 +7,8 @@
 // assets, so each deployment yields a byte-different sw.js; the browser notices
 // that on the next launch, installs the new worker, and it takes over at once
 // (skipWaiting + clients.claim) and deletes the previous deployment's cache.
+// The page then reloads into the new version if it has only just launched and
+// no form was touched (src/reloadOnUpdate.ts).
 
 const CACHE_PREFIX = 'kilometrage-';
 
