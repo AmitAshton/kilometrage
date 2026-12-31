@@ -22,6 +22,7 @@ export function Dashboard({ snapshot, chart }: { snapshot: LeaseSnapshot; chart?
       <section className="card" aria-label="ניצול המכסה">
         <UsageRing
           percentAllowanceUsed={snapshot.percentAllowanceUsed}
+          meterPercentAllowanceUsed={snapshot.meterPercentAllowanceUsed}
           percentLeaseTermElapsed={snapshot.percentLeaseTermElapsed}
         />
       </section>

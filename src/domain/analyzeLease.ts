@@ -16,7 +16,11 @@ export interface LeaseSnapshot {
   leaseKilometers: number;
   /** Free Allowance not yet used; never negative. */
   remainingKilometers: number;
+  /** Can exceed 100 once the Free Allowance is used up. */
   percentAllowanceUsed: number;
+  /** Percent Allowance Used capped at 100, for filling a meter. */
+  meterPercentAllowanceUsed: number;
+  /** Never above 100: Elapsed Days are clamped to the Lease Term. */
   percentLeaseTermElapsed: number;
   /** Absent on zero Elapsed Days. */
   currentPace?: Pace;
@@ -71,6 +75,7 @@ export function analyzeLease(lease: Lease, allReadings: OdometerReading[]): Leas
   const leaseKilometers = latest.odometer - lease.startingReading;
   const remainingKilometers = Math.max(0, lease.freeAllowance - leaseKilometers);
   const remainingDays = leaseTerm - elapsedDays;
+  const percentAllowanceUsed = (leaseKilometers / lease.freeAllowance) * 100;
 
   return {
     asOf: latest.date,
@@ -78,7 +83,8 @@ export function analyzeLease(lease: Lease, allReadings: OdometerReading[]): Leas
     elapsedDays,
     leaseKilometers,
     remainingKilometers,
-    percentAllowanceUsed: (leaseKilometers / lease.freeAllowance) * 100,
+    percentAllowanceUsed,
+    meterPercentAllowanceUsed: Math.min(percentAllowanceUsed, 100),
     percentLeaseTermElapsed: (elapsedDays / leaseTerm) * 100,
     targetPace: pace(lease.freeAllowance / leaseTerm),
     ...(remainingDays > 0 && { remainingTargetPace: pace(remainingKilometers / remainingDays) }),

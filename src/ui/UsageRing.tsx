@@ -2,6 +2,9 @@ import { formatPercent } from '../format';
 
 interface UsageRingProps {
   percentAllowanceUsed: number;
+  /** 0–100, already capped by the snapshot. */
+  meterPercentAllowanceUsed: number;
+  /** 0–100. */
   percentLeaseTermElapsed: number;
 }
 
@@ -15,7 +18,7 @@ const GAP = 4;
  * arc's color. Values and names are printed beside the ring, so identity is
  * never carried by color alone.
  */
-export function UsageRing({ percentAllowanceUsed, percentLeaseTermElapsed }: UsageRingProps) {
+export function UsageRing({ percentAllowanceUsed, meterPercentAllowanceUsed, percentLeaseTermElapsed }: UsageRingProps) {
   const used = formatPercent(percentAllowanceUsed);
   const elapsed = formatPercent(percentLeaseTermElapsed);
   return (
@@ -27,7 +30,7 @@ export function UsageRing({ percentAllowanceUsed, percentLeaseTermElapsed }: Usa
         role="img"
         aria-label={`נוצלו ${used} מהמכסה, חלפו ${elapsed} מתקופת הליסינג`}
       >
-        <Arc radius={SIZE / 2 - STROKE / 2} percent={percentAllowanceUsed} className="ring-used" />
+        <Arc radius={SIZE / 2 - STROKE / 2} percent={meterPercentAllowanceUsed} className="ring-used" />
         <Arc
           radius={SIZE / 2 - STROKE * 1.5 - GAP}
           percent={percentLeaseTermElapsed}
@@ -55,9 +58,9 @@ export function UsageRing({ percentAllowanceUsed, percentLeaseTermElapsed }: Usa
 }
 
 function Arc({ radius, percent, className }: { radius: number; percent: number; className: string }) {
-  // Geometry only: map the snapshot's percentage onto the circle.
+  // Geometry only: map the snapshot's 0–100 percentage onto the circle.
   const circumference = 2 * Math.PI * radius;
-  const filled = (Math.min(Math.max(percent, 0), 100) / 100) * circumference;
+  const filled = (percent / 100) * circumference;
   const center = SIZE / 2;
   return (
     <g className={className}>

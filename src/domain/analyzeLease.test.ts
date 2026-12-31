@@ -78,6 +78,15 @@ describe('analyzeLease', () => {
     expect(snapshot?.leaseKilometers).toBe(47_000);
     expect(snapshot?.percentAllowanceUsed).toBeCloseTo(104.444, 3);
   });
+
+  it('fills the allowance meter to at most 100% once the Free Allowance is used up', () => {
+    const snapshot = analyzeLease(referenceLease, [{ date: '2028-03-10', odometer: 47_000 }]);
+    expect(snapshot?.meterPercentAllowanceUsed).toBe(100);
+  });
+
+  it('fills the allowance meter with the percent used while under the Free Allowance', () => {
+    expect(analyzeLease(referenceLease, referenceReadings)?.meterPercentAllowanceUsed).toBeCloseTo(4.444, 3);
+  });
 });
 
 describe('analyzeLease: pace and projection', () => {
