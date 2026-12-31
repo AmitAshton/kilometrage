@@ -223,3 +223,129 @@ body {
   border-radius: 50%;
   background: var(--ring-color);
 }
+
+/* Pace & projection stat cards. Status = icon + label + colour, never colour alone. */
+:root {
+  --color-good-text: #248a3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-good-text: #30d158;
+  }
+}
+
+.card-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.card-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.pace-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 4px;
+  border-radius: 11px;
+  background: var(--status-color);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.status-on-track {
+  --status-color: var(--color-good);
+}
+
+.status-slightly-over {
+  --status-color: var(--color-warn);
+}
+
+.status-well-over {
+  --status-color: var(--color-bad);
+}
+
+/* Black ink on the orange badge keeps the icon legible in both themes. */
+.status-slightly-over .status-icon,
+.status-icon.status-slightly-over {
+  color: #000000;
+}
+
+.stat-list {
+  margin: 0;
+}
+
+.stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  border-bottom: 0.5px solid var(--color-separator);
+}
+
+.stat-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.stat-row dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.stat-row dd {
+  margin: 0;
+  text-align: end;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-date {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.stat-row .unit {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}
+
+.stat-secondary {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.spare .stat-value {
+  color: var(--color-good-text);
+}
