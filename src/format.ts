@@ -21,3 +21,19 @@ export const formatPercent = (percent: number): string => `${percentFormat.forma
 
 /** A calendar date in Hebrew, e.g. "10 באפריל 2025". */
 export const formatDate = (date: CalendarDate): string => dateFormat.format(new Date(`${date}T00:00:00Z`));
+
+const paceFormat = new Intl.NumberFormat('he-IL', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const ilsFormat = new Intl.NumberFormat('he-IL', {
+  style: 'currency',
+  currency: 'ILS',
+  maximumFractionDigits: 0,
+});
+
+/** A pace with one decimal, e.g. "41.1". */
+export const formatPace = (km: number): string => paceFormat.format(km);
+
+/** Whole ILS, e.g. "‏4,900 ₪". */
+export const formatIls = (ils: number): string => ilsFormat.format(ils);

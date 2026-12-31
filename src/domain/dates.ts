@@ -11,3 +11,8 @@ function toUtcDay(date: CalendarDate): number {
 export function daysBetween(from: CalendarDate, to: CalendarDate): number {
   return toUtcDay(to) - toUtcDay(from);
 }
+
+/** The calendar date `days` whole days after `date`. */
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  return new Date((toUtcDay(date) + days) * MS_PER_DAY).toISOString().slice(0, 10);
+}

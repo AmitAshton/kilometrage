@@ -1,5 +1,11 @@
 export * from './types';
-export { analyzeLease, type LeaseSnapshot } from './analyzeLease';
+export {
+  analyzeLease,
+  type LeaseOutcome,
+  type LeaseSnapshot,
+  type Pace,
+  type PaceStatus,
+} from './analyzeLease';
 export * from './leaseRules';
 export * from './readingLog';
 export * from './leaseChart';

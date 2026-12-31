@@ -1,5 +1,7 @@
 import type { LeaseChart, LeaseSnapshot } from '../domain';
 import { formatDate, formatKm } from '../format';
+import { PaceCard } from './PaceCard';
+import { ProjectionCard } from './ProjectionCard';
 import { ReadingsChart } from './ReadingsChart';
 import { UsageRing } from './UsageRing';
 
@@ -23,6 +25,8 @@ export function Dashboard({ snapshot, chart }: { snapshot: LeaseSnapshot; chart?
           percentLeaseTermElapsed={snapshot.percentLeaseTermElapsed}
         />
       </section>
+      <PaceCard snapshot={snapshot} />
+      <ProjectionCard snapshot={snapshot} />
       {chart && (
         <section className="card" aria-label="גרף קריאות">
           <ReadingsChart chart={chart} />
