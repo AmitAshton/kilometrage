@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f95ff"/>
+      <stop offset="1" stop-color="#0060df"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- Gauge: allowance arc with the used portion highlighted. -->
+  <g transform="translate(512 580)" fill="none" stroke-linecap="round">
+    <path d="M -280 0 A 280 280 0 0 1 280 0" stroke="#ffffff" stroke-opacity="0.35" stroke-width="64"/>
+    <path d="M -280 0 A 280 280 0 0 1 98 -262" stroke="#ffffff" stroke-width="64"/>
+    <line x1="0" y1="0" x2="120" y2="-170" stroke="#ffffff" stroke-width="40"/>
+  </g>
+  <circle cx="512" cy="580" r="44" fill="#ffffff"/>
+</svg>
