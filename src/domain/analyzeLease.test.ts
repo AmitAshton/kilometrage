@@ -219,3 +219,82 @@ describe('analyzeLease: pace and projection', () => {
     }
   });
 });
+
+describe('analyzeLease: Recent Pace', () => {
+  const recentPaceOf = (readings: OdometerReading[]) => analyzeLease(referenceLease, readings)?.recentPace;
+
+  it('is the km/day between the earliest recent reading and the latest one', () => {
+    // 600 km over the 10 days from 2025-04-01 to 2025-04-11.
+    const recentPace = recentPaceOf([
+      { date: '2025-04-01', odometer: 1_400 },
+      { date: '2025-04-11', odometer: 2_000 },
+    ]);
+    expect(recentPace?.kmPerDay).toBe(60);
+    expect(recentPace?.kmPerMonth).toBeCloseTo(1_826.25, 6); // 60 × 365.25 / 12
+  });
+
+  it('is absent with a single reading', () => {
+    expect(recentPaceOf([{ date: '2025-04-10', odometer: 2_000 }])).toBeUndefined();
+  });
+
+  it('is present once the readings span exactly 7 days', () => {
+    expect(
+      recentPaceOf([
+        { date: '2025-04-03', odometer: 1_650 },
+        { date: '2025-04-10', odometer: 2_000 },
+      ])?.kmPerDay,
+    ).toBe(50); // 350 km over 7 days
+  });
+
+  it('is absent when the readings span under 7 days', () => {
+    expect(
+      recentPaceOf([
+        { date: '2025-04-04', odometer: 1_700 },
+        { date: '2025-04-10', odometer: 2_000 },
+      ]),
+    ).toBeUndefined();
+  });
+
+  describe('30-day window edge', () => {
+    // Latest reading 2025-05-31; 30 days before it is 2025-05-01.
+    const latest: OdometerReading = { date: '2025-05-31', odometer: 3_000 };
+
+    it('starts from a reading exactly 30 days before the latest', () => {
+      expect(
+        recentPaceOf([
+          { date: '2025-04-30', odometer: 0 },
+          { date: '2025-05-01', odometer: 1_500 },
+          { date: '2025-05-15', odometer: 2_200 },
+          latest,
+        ])?.kmPerDay,
+      ).toBe(50); // 1,500 km over 30 days
+    });
+
+    it('ignores a reading 31 days before the latest', () => {
+      expect(
+        recentPaceOf([
+          { date: '2025-04-30', odometer: 0 },
+          { date: '2025-05-11', odometer: 2_200 },
+          latest,
+        ])?.kmPerDay,
+      ).toBe(40); // 800 km over 20 days
+    });
+
+    it('is absent when the only recent reading is under 7 days before the latest', () => {
+      expect(
+        recentPaceOf([
+          { date: '2025-04-01', odometer: 0 },
+          { date: '2025-05-27', odometer: 2_800 },
+          latest,
+        ]),
+      ).toBeUndefined();
+    });
+
+    it('works on unsorted readings', () => {
+      expect(
+        recentPaceOf([latest, { date: '2025-05-11', odometer: 2_200 }, { date: '2025-04-30', odometer: 0 }])
+          ?.kmPerDay,
+      ).toBe(40);
+    });
+  });
+});

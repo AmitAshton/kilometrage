@@ -46,4 +46,21 @@ describe('Dashboard pace and projection cards', () => {
     expect(container).not.toHaveTextContent(/NaN|Infinity|∞/);
     expect(screen.getByRole('region', { name: 'קצב' })).not.toHaveTextContent('קצב נוכחי');
   });
+
+  it('shows Recent Pace with one decimal next to Current Pace', () => {
+    // 650 km over the 15 days from 2025-03-26 to 2025-04-10 → 43.3 km/day.
+    const snapshot = analyzeLease(lease, [
+      { date: '2025-03-26', odometer: 1_350 },
+      { date: '2025-04-10', odometer: 2_000 },
+    ])!;
+    render(<Dashboard snapshot={snapshot} />);
+    const pace = screen.getByRole('region', { name: 'קצב' });
+    expect(pace).toHaveTextContent('קצב אחרון');
+    expect(pace).toHaveTextContent('43.3');
+  });
+
+  it('hides Recent Pace when there is not enough data', () => {
+    renderAt('2025-04-10', 2_000);
+    expect(screen.getByRole('region', { name: 'קצב' })).not.toHaveTextContent('קצב אחרון');
+  });
 });

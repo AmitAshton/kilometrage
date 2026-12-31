@@ -35,6 +35,8 @@ export interface LeaseSnapshot {
   allowanceExhaustionDate?: CalendarDate;
   /** Current Pace against Target Pace. Absent on zero Elapsed Days. */
   paceStatus?: PaceStatus;
+  /** km/day between the earliest reading in the 30 days before the latest and the latest. */
+  recentPace?: Pace;
 }
 
 /** On track: ≤ Target Pace; slightly over: ≤ 5% above; well over: > 5% above. */
@@ -79,7 +81,25 @@ export function analyzeLease(lease: Lease, readings: OdometerReading[]): LeaseSn
     ...(remainingDays > 0 && { remainingTargetPace: pace(remainingKilometers / remainingDays) }),
     leaseEnded,
     ...(elapsedDays > 0 && paceFigures(lease, leaseTerm, elapsedDays, leaseKilometers, leaseEnded)),
+    ...recentPaceOf(readings, latest),
   };
+}
+
+const RECENT_PACE_WINDOW_DAYS = 30;
+const RECENT_PACE_MIN_DAYS = 7;
+
+/**
+ * Recent Pace from the earliest reading dated within the 30 days before the latest (a reading
+ * exactly 30 days before counts). Absent when that span is under 7 days.
+ */
+function recentPaceOf(readings: OdometerReading[], latest: OdometerReading) {
+  const windowStart = addDays(latest.date, -RECENT_PACE_WINDOW_DAYS);
+  const earliest = readings
+    .filter((r) => r.date >= windowStart)
+    .reduce((e, r) => (r.date < e.date ? r : e), latest);
+  const days = daysBetween(earliest.date, latest.date);
+  if (days < RECENT_PACE_MIN_DAYS) return undefined;
+  return { recentPace: pace((latest.odometer - earliest.odometer) / days) };
 }
 
 /** Figures that depend on the Current Pace; only defined once days have elapsed. */

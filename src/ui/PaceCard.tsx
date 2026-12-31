@@ -8,11 +8,11 @@ const STATUS: Record<PaceStatus, { label: string; icon: string }> = {
 };
 
 /**
- * Current Pace, Target Pace and Remaining Target Pace as stat rows, headed by
+ * Current Pace, Recent Pace (when there is enough data), Target Pace and Remaining Target Pace as stat rows, headed by
  * the Pace Status. Status is icon + label + colour, never colour alone.
  */
 export function PaceCard({ snapshot }: { snapshot: LeaseSnapshot }) {
-  const { paceStatus, currentPace, targetPace, remainingTargetPace } = snapshot;
+  const { paceStatus, currentPace, recentPace, targetPace, remainingTargetPace } = snapshot;
   return (
     <section className="card" aria-label="קצב">
       <h2 className="card-title">קצב</h2>
@@ -28,6 +28,7 @@ export function PaceCard({ snapshot }: { snapshot: LeaseSnapshot }) {
       )}
       <dl className="stat-list">
         {currentPace && <PaceRow label="קצב נוכחי" pace={currentPace} />}
+        {recentPace && <PaceRow label="קצב אחרון (30 יום)" pace={recentPace} />}
         <PaceRow label="קצב יעד" pace={targetPace} />
         {remainingTargetPace && <PaceRow label="קצב יעד להמשך" pace={remainingTargetPace} />}
       </dl>
