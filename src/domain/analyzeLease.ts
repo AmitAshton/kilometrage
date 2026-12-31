@@ -1,4 +1,4 @@
-import { daysBetween } from './dates';
+import { addDays, daysBetween } from './dates';
 import type { CalendarDate, Lease, OdometerReading } from './types';
 
 /**
@@ -17,25 +17,118 @@ export interface LeaseSnapshot {
   remainingKilometers: number;
   percentAllowanceUsed: number;
   percentLeaseTermElapsed: number;
+  /** Absent on zero Elapsed Days. */
+  currentPace?: Pace;
+  targetPace: Pace;
+  /** Absent once no lease days remain (readings after Lease End). */
+  remainingTargetPace?: Pace;
+  /** The latest reading is after Lease End: figures are actual, not projected. */
+  leaseEnded: boolean;
+  /** Lease Kilometers expected at Lease End (actual once the Lease has ended). Absent on zero Elapsed Days. */
+  projectedKilometers?: number;
+  /** Projected Overage (and its cost) or Spare Kilometers. Absent with no projection. */
+  outcome?: LeaseOutcome;
+  /**
+   * First day Lease Kilometers reach the Free Allowance at the Current Pace. Absent with no
+   * Current Pace, a zero one, or when the Free Allowance would last past Lease End.
+   */
+  allowanceExhaustionDate?: CalendarDate;
+  /** Current Pace against Target Pace. Absent on zero Elapsed Days. */
+  paceStatus?: PaceStatus;
 }
+
+/** On track: ≤ Target Pace; slightly over: ≤ 5% above; well over: > 5% above. */
+export type PaceStatus = 'on-track' | 'slightly-over' | 'well-over';
+
+/** Overage Cost is in ILS, before CPI indexation and VAT changes. */
+export type LeaseOutcome =
+  | { kind: 'overage'; overageKilometers: number; overageCost: number }
+  | { kind: 'spare'; spareKilometers: number };
+
+/** A pace in km/day and in km per average month (365.25 / 12 days). */
+export interface Pace {
+  kmPerDay: number;
+  kmPerMonth: number;
+}
+
+const DAYS_PER_MONTH = 365.25 / 12;
+
+const pace = (kmPerDay: number): Pace => ({ kmPerDay, kmPerMonth: kmPerDay * DAYS_PER_MONTH });
 
 export function analyzeLease(lease: Lease, readings: OdometerReading[]): LeaseSnapshot | undefined {
   const latest = latestReading(readings);
   if (!latest) return undefined;
 
   const leaseTerm = daysBetween(lease.leaseStart, lease.leaseEnd) + 1;
-  const elapsedDays = Math.min(daysBetween(lease.leaseStart, latest.date), leaseTerm);
+  const daysSinceStart = daysBetween(lease.leaseStart, latest.date);
+  const leaseEnded = daysSinceStart >= leaseTerm;
+  const elapsedDays = Math.min(daysSinceStart, leaseTerm);
   const leaseKilometers = latest.odometer - lease.startingReading;
+  const remainingKilometers = Math.max(0, lease.freeAllowance - leaseKilometers);
+  const remainingDays = leaseTerm - elapsedDays;
 
   return {
     asOf: latest.date,
     leaseTerm,
     elapsedDays,
     leaseKilometers,
-    remainingKilometers: Math.max(0, lease.freeAllowance - leaseKilometers),
+    remainingKilometers,
     percentAllowanceUsed: (leaseKilometers / lease.freeAllowance) * 100,
     percentLeaseTermElapsed: (elapsedDays / leaseTerm) * 100,
+    targetPace: pace(lease.freeAllowance / leaseTerm),
+    ...(remainingDays > 0 && { remainingTargetPace: pace(remainingKilometers / remainingDays) }),
+    leaseEnded,
+    ...(elapsedDays > 0 && paceFigures(lease, leaseTerm, elapsedDays, leaseKilometers, leaseEnded)),
   };
+}
+
+/** Figures that depend on the Current Pace; only defined once days have elapsed. */
+function paceFigures(
+  lease: Lease,
+  leaseTerm: number,
+  elapsedDays: number,
+  leaseKilometers: number,
+  leaseEnded: boolean,
+) {
+  const currentPace = leaseKilometers / elapsedDays;
+  const projectedKilometers = leaseEnded ? leaseKilometers : currentPace * leaseTerm;
+  const exhaustionDays = allowanceExhaustionDays(lease, leaseTerm, elapsedDays, leaseKilometers);
+  return {
+    currentPace: pace(currentPace),
+    projectedKilometers,
+    outcome: outcomeOf(lease, projectedKilometers),
+    paceStatus: paceStatusOf(lease, leaseTerm, elapsedDays, leaseKilometers),
+    ...(exhaustionDays !== undefined && { allowanceExhaustionDate: addDays(lease.leaseStart, exhaustionDays) }),
+  };
+}
+
+/**
+ * Days from Lease Start = Free Allowance ÷ Current Pace, kept in integers so it rounds up exactly.
+ * Undefined at zero Current Pace, or when the Free Allowance would outlast Lease End.
+ */
+function allowanceExhaustionDays(lease: Lease, leaseTerm: number, elapsedDays: number, leaseKilometers: number) {
+  if (leaseKilometers <= 0) return undefined;
+  const days = Math.ceil((lease.freeAllowance * elapsedDays) / leaseKilometers);
+  return days < leaseTerm ? days : undefined;
+}
+
+/**
+ * Compares Current Pace (Lease Kilometers ÷ Elapsed Days) with Target Pace (Free Allowance ÷ Lease Term)
+ * cross-multiplied, so whole-number inputs compare exactly at the 0% and 5% boundaries.
+ */
+function paceStatusOf(lease: Lease, leaseTerm: number, elapsedDays: number, leaseKilometers: number): PaceStatus {
+  const current = leaseKilometers * leaseTerm;
+  const target = lease.freeAllowance * elapsedDays;
+  if (current <= target) return 'on-track';
+  if (current * 100 <= target * 105) return 'slightly-over';
+  return 'well-over';
+}
+
+function outcomeOf(lease: Lease, projectedKilometers: number): LeaseOutcome {
+  const overageKilometers = projectedKilometers - lease.freeAllowance;
+  return overageKilometers > 0
+    ? { kind: 'overage', overageKilometers, overageCost: overageKilometers * lease.overageRate }
+    : { kind: 'spare', spareKilometers: lease.freeAllowance - projectedKilometers };
 }
 
 function latestReading(readings: OdometerReading[]): OdometerReading | undefined {

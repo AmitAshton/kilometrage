@@ -1,5 +1,7 @@
 import type { LeaseSnapshot } from '../domain';
 import { formatDate, formatKm } from '../format';
+import { PaceCard } from './PaceCard';
+import { ProjectionCard } from './ProjectionCard';
 import { UsageRing } from './UsageRing';
 
 /** Renders only snapshot values; no arithmetic here. */
@@ -22,6 +24,8 @@ export function Dashboard({ snapshot }: { snapshot: LeaseSnapshot }) {
           percentLeaseTermElapsed={snapshot.percentLeaseTermElapsed}
         />
       </section>
+      <PaceCard snapshot={snapshot} />
+      <ProjectionCard snapshot={snapshot} />
     </>
   );
 }

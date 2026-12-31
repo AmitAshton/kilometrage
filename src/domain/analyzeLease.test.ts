@@ -79,3 +79,143 @@ describe('analyzeLease', () => {
     expect(snapshot?.percentAllowanceUsed).toBeCloseTo(104.444, 3);
   });
 });
+
+describe('analyzeLease: pace and projection', () => {
+  it('reports Current Pace in km/day and km/month (average month of 365.25 / 12 days)', () => {
+    const snapshot = analyzeLease(referenceLease, referenceReadings);
+    expect(snapshot?.currentPace?.kmPerDay).toBeCloseTo(50.0, 6);
+    expect(snapshot?.currentPace?.kmPerMonth).toBeCloseTo(1521.875, 3);
+  });
+
+  it('reports Target Pace over the whole Lease Term', () => {
+    const snapshot = analyzeLease(referenceLease, referenceReadings);
+    expect(snapshot?.targetPace.kmPerDay).toBeCloseTo(41.06, 2); // 45,000 / 1,096
+    expect(snapshot?.targetPace.kmPerMonth).toBeCloseTo(1249.71, 1);
+  });
+
+  it('reports Remaining Target Pace from the latest reading to Lease End', () => {
+    const snapshot = analyzeLease(referenceLease, referenceReadings);
+    expect(snapshot?.remainingTargetPace?.kmPerDay).toBeCloseTo(40.72, 2); // 43,000 / 1,056
+  });
+
+  it('needs zero Remaining Target Pace once the Free Allowance is used up', () => {
+    const snapshot = analyzeLease(referenceLease, [{ date: '2027-12-01', odometer: 46_000 }]);
+    expect(snapshot?.remainingTargetPace?.kmPerDay).toBe(0);
+  });
+
+  it('projects Lease Kilometers at Lease End and the Overage Cost when over the Free Allowance', () => {
+    const snapshot = analyzeLease(referenceLease, referenceReadings);
+    expect(snapshot?.projectedKilometers).toBeCloseTo(54_800, 6);
+    expect(snapshot?.outcome).toEqual({ kind: 'overage', overageKilometers: expect.closeTo(9_800, 6), overageCost: expect.closeTo(4_900, 6) });
+  });
+
+  it('reports Spare Kilometers instead of an Overage when projected under the Free Allowance', () => {
+    // 1,200 km in 40 days = 30 km/day → 32,880 km projected.
+    const snapshot = analyzeLease(referenceLease, [{ date: '2025-04-10', odometer: 1_200 }]);
+    expect(snapshot?.projectedKilometers).toBeCloseTo(32_880, 6);
+    expect(snapshot?.outcome).toEqual({ kind: 'spare', spareKilometers: expect.closeTo(12_120, 6) });
+  });
+
+  it('reports the Allowance Exhaustion Date at the Current Pace', () => {
+    const snapshot = analyzeLease(referenceLease, referenceReadings);
+    expect(snapshot?.allowanceExhaustionDate).toBe('2027-08-18'); // Lease Start + 900 days
+  });
+
+  it('rounds the Allowance Exhaustion Date up to the first day the Free Allowance is reached', () => {
+    // 1,877 km in 40 days → 45,000 × 40 / 1,877 = 958.98 days → day 959.
+    const snapshot = analyzeLease(referenceLease, [{ date: '2025-04-10', odometer: 1_877 }]);
+    expect(snapshot?.allowanceExhaustionDate).toBe('2027-10-16');
+  });
+
+  it('has no Allowance Exhaustion Date when the Free Allowance would last past Lease End', () => {
+    const snapshot = analyzeLease(referenceLease, [{ date: '2025-04-10', odometer: 1_200 }]);
+    expect(snapshot?.allowanceExhaustionDate).toBeUndefined();
+  });
+
+  it('hides Current Pace, projection and Pace Status on zero Elapsed Days, keeping the targets', () => {
+    const snapshot = analyzeLease(referenceLease, [{ date: '2025-03-01', odometer: 30 }]);
+    expect(snapshot?.currentPace).toBeUndefined();
+    expect(snapshot?.projectedKilometers).toBeUndefined();
+    expect(snapshot?.outcome).toBeUndefined();
+    expect(snapshot?.allowanceExhaustionDate).toBeUndefined();
+    expect(snapshot?.paceStatus).toBeUndefined();
+    expect(snapshot?.targetPace.kmPerDay).toBeCloseTo(41.06, 2);
+    expect(snapshot?.remainingTargetPace?.kmPerDay).toBeCloseTo(41.03, 2); // 44,970 / 1,096
+  });
+
+  it('has no Allowance Exhaustion Date at zero Current Pace, and the whole Free Allowance spare', () => {
+    const snapshot = analyzeLease({ ...referenceLease, startingReading: 15 }, [{ date: '2025-04-10', odometer: 15 }]);
+    expect(snapshot?.currentPace?.kmPerDay).toBe(0);
+    expect(snapshot?.allowanceExhaustionDate).toBeUndefined();
+    expect(snapshot?.projectedKilometers).toBe(0);
+    expect(snapshot?.outcome).toEqual({ kind: 'spare', spareKilometers: 45_000 });
+  });
+
+  it('reports Pace Status well over for the reference fixture (50.0 vs 41.06 km/day)', () => {
+    expect(analyzeLease(referenceLease, referenceReadings)?.paceStatus).toBe('well-over');
+  });
+
+  describe('Pace Status boundaries', () => {
+    // 100-day Lease Term, 10,000 km Free Allowance → Target Pace exactly 100 km/day; 10 Elapsed Days.
+    const hundredDayLease: Lease = { ...referenceLease, leaseStart: '2025-01-01', leaseEnd: '2025-04-10', freeAllowance: 10_000 };
+    const statusAt = (odometer: number) =>
+      analyzeLease(hundredDayLease, [{ date: '2025-01-11', odometer }])?.paceStatus;
+
+    it('is on track below and exactly at Target Pace', () => {
+      expect(statusAt(900)).toBe('on-track');
+      expect(statusAt(1_000)).toBe('on-track');
+    });
+
+    it('is slightly over just above Target Pace and up to exactly 5% above', () => {
+      expect(statusAt(1_001)).toBe('slightly-over');
+      expect(statusAt(1_050)).toBe('slightly-over');
+    });
+
+    it('is well over more than 5% above Target Pace', () => {
+      expect(statusAt(1_051)).toBe('well-over');
+    });
+  });
+
+  it('reports actual rather than projected kilometers for a reading after Lease End', () => {
+    const snapshot = analyzeLease(referenceLease, [{ date: '2028-03-10', odometer: 47_000 }]);
+    expect(snapshot?.leaseEnded).toBe(true);
+    expect(snapshot?.projectedKilometers).toBe(47_000);
+    expect(snapshot?.outcome).toEqual({ kind: 'overage', overageKilometers: 2_000, overageCost: 1_000 });
+    expect(snapshot?.remainingTargetPace).toBeUndefined();
+    expect(snapshot?.currentPace?.kmPerDay).toBeCloseTo(42.88, 2); // 47,000 / 1,096
+  });
+
+  it('still projects on the Lease End day itself', () => {
+    const snapshot = analyzeLease(referenceLease, [{ date: '2028-02-29', odometer: 43_800 }]);
+    expect(snapshot?.leaseEnded).toBe(false);
+    expect(snapshot?.projectedKilometers).toBeCloseTo(43_840, 6); // 40 km/day × 1,096
+    expect(snapshot?.remainingTargetPace?.kmPerDay).toBeCloseTo(1_200, 6); // 1,200 km left in 1 day
+  });
+
+  it('reports zero Spare Kilometers, not an Overage, when projected exactly at the Free Allowance', () => {
+    const hundredDayLease: Lease = { ...referenceLease, leaseStart: '2025-01-01', leaseEnd: '2025-04-10', freeAllowance: 10_000 };
+    const snapshot = analyzeLease(hundredDayLease, [{ date: '2025-01-11', odometer: 1_000 }]);
+    expect(snapshot?.outcome).toEqual({ kind: 'spare', spareKilometers: 0 });
+    expect(Object.is(snapshot?.outcome?.kind === 'spare' && snapshot.outcome.spareKilometers, 0)).toBe(true);
+  });
+
+  it('never produces Infinity or NaN, at any point in the Lease', () => {
+    const numbersIn = (value: unknown): number[] =>
+      typeof value === 'number'
+        ? [value]
+        : value && typeof value === 'object'
+          ? Object.values(value).flatMap(numbersIn)
+          : [];
+    const edgeReadings: OdometerReading[] = [
+      { date: '2025-03-01', odometer: 0 }, // Lease Start day
+      { date: '2025-03-02', odometer: 0 }, // zero Current Pace
+      { date: '2028-02-29', odometer: 45_000 }, // Lease End day, exactly at the Free Allowance
+      { date: '2028-03-01', odometer: 45_000 }, // the day after Lease End
+      { date: '2031-01-01', odometer: 90_000 }, // long after Lease End
+    ];
+    for (const reading of edgeReadings) {
+      const snapshot = analyzeLease(referenceLease, [reading]);
+      for (const n of numbersIn(snapshot)) expect(Number.isFinite(n), JSON.stringify(reading)).toBe(true);
+    }
+  });
+});
