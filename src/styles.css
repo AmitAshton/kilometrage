@@ -1,0 +1,76 @@
+/* iOS-style theme tokens. Light by default; dark follows the phone's setting. */
+:root {
+  --color-bg: #f2f2f7;
+  --color-card: #ffffff;
+  --color-text: #000000;
+  --color-text-secondary: #6c6c70;
+  --color-separator: rgba(60, 60, 67, 0.29);
+  --color-accent: #007aff;
+  --color-good: #34c759;
+  --color-warn: #ff9500;
+  --color-bad: #ff3b30;
+  --radius-card: 14px;
+  --space: 16px;
+  --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Arial Hebrew', Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #000000;
+    --color-card: #1c1c1e;
+    --color-text: #ffffff;
+    --color-text-secondary: #98989f;
+    --color-separator: rgba(84, 84, 88, 0.6);
+    --color-accent: #0a84ff;
+    --color-good: #30d158;
+    --color-warn: #ff9f0a;
+    --color-bad: #ff453a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-system);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.app-header {
+  padding: var(--space) var(--space) 8px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.app-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  padding: 8px var(--space) var(--space);
+}
+
+.card {
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  padding: var(--space);
+  min-height: 120px;
+}
