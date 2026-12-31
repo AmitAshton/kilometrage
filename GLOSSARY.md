@@ -47,8 +47,14 @@ The odometer value when the car was handed over at Lease Start.
 The latest Odometer Reading minus the Starting Reading.
 _Avoid_: Driven km, used km
 
+**Conflicting Reading**:
+An Odometer Reading dated before Lease Start or below the Starting Reading, left behind after the Lease was edited. It is kept and listed in Settings, but left out of every figure and the chart.
+
 ## Pace
 
+**Average Month**:
+365.25 ÷ 12 days. Every km/month figure is the km/day figure times an Average Month.
+_Avoid_: 30 days, calendar month
 **Elapsed Days**:
 The date of the latest Odometer Reading minus Lease Start, in whole days (the reading day itself is not counted).
 
@@ -62,6 +68,10 @@ The km/day between recent Odometer Readings, used to show trend changes.
 **Target Pace**:
 The km/day needed to use exactly the Free Allowance over the full Lease Term.
 
+**Ideal Line**:
+The straight line on the chart from 0 at Lease Start to the Free Allowance at Lease End.
+_Avoid_: Target line, ideal path
+
 **Remaining Target Pace**:
 The km/day needed from the latest Odometer Reading until Lease End to finish exactly at the Free Allowance.
 
@@ -74,6 +84,10 @@ The date on which Lease Kilometers would reach the Free Allowance if the Current
 
 **Spare Kilometers**:
 Free Allowance minus Projected Kilometers, when positive; the opposite of a projected Overage.
+
+**Lease Outcome**:
+Either the projected Overage with its Overage Cost, or the Spare Kilometers, at Lease End. Actual rather than projected once the Lease has ended.
+_Avoid_: Result, balance
 
 **Pace Status**:
 On track (Current Pace at or below Target Pace), slightly over (up to 5% above), or well over (more than 5% above).
