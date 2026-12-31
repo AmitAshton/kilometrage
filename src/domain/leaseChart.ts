@@ -11,7 +11,7 @@ export interface ChartPoint {
   date: CalendarDate;
   /** Present on the readings line only. */
   leaseKilometers?: number;
-  /** The ideal line: Lease Kilometers that track the Target Pace exactly. Absent after Lease End. */
+  /** The Ideal Line: 0 at Lease Start to the Free Allowance at Lease End. Absent after Lease End. */
   idealKilometers?: number;
 }
 
@@ -30,43 +30,45 @@ export interface LeaseChart {
   lastDay: number;
   /** End of the readings line. */
   latest: { day: number; leaseKilometers: number };
-  /** End of the ideal line: the Free Allowance at the end of the Lease Term. */
+  /** End of the Ideal Line: the Free Allowance at Lease End. */
   freeAllowance: { day: number; kilometers: number };
 }
 
 export function buildLeaseChart(lease: Lease, readings: OdometerReading[]): LeaseChart {
-  const leaseTerm = daysBetween(lease.leaseStart, lease.leaseEnd) + 1;
+  // Days are counted like Elapsed Days, so a reading dated Lease End sits on the Lease End point.
+  const leaseEndDay = daysBetween(lease.leaseStart, lease.leaseEnd);
+  const idealAt = (day: number) => (leaseEndDay === 0 ? lease.freeAllowance : (lease.freeAllowance * day) / leaseEndDay);
   const point = (date: CalendarDate, leaseKilometers: number): ChartPoint => {
     const day = daysBetween(lease.leaseStart, date);
-    return day > leaseTerm
+    return day > leaseEndDay
       ? { day, date, leaseKilometers }
-      : { day, date, leaseKilometers, idealKilometers: (lease.freeAllowance * day) / leaseTerm };
+      : { day, date, leaseKilometers, idealKilometers: idealAt(day) };
   };
 
   const sorted = [...readings].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const points = sorted.map((r) => point(r.date, r.odometer - lease.startingReading));
   if (points[0]?.day !== 0) points.unshift(point(lease.leaseStart, 0));
   const latest = points[points.length - 1];
-  if (!points.some((p) => p.day === leaseTerm)) {
-    const leaseEndPoint = { day: leaseTerm, date: lease.leaseEnd, idealKilometers: lease.freeAllowance };
-    const at = points.findIndex((p) => p.day > leaseTerm);
+  if (!points.some((p) => p.day === leaseEndDay)) {
+    const leaseEndPoint = { day: leaseEndDay, date: lease.leaseEnd, idealKilometers: lease.freeAllowance };
+    const at = points.findIndex((p) => p.day > leaseEndDay);
     points.splice(at === -1 ? points.length : at, 0, leaseEndPoint);
   }
 
   return {
     points,
-    ticks: axisTicks(lease.leaseStart, lease.leaseEnd, leaseTerm),
+    ticks: axisTicks(lease.leaseStart, lease.leaseEnd, leaseEndDay),
     lastDay: points[points.length - 1].day,
     latest: { day: latest.day, leaseKilometers: latest.leaseKilometers! },
-    freeAllowance: { day: leaseTerm, kilometers: lease.freeAllowance },
+    freeAllowance: { day: leaseEndDay, kilometers: lease.freeAllowance },
   };
 }
 
 /** Every 12 months on a long Lease, 6 on a medium one, 3 on a short one. */
-function axisTicks(leaseStart: CalendarDate, leaseEnd: CalendarDate, leaseTerm: number): AxisTick[] {
-  const stepMonths = leaseTerm > 730 ? 12 : leaseTerm > 365 ? 6 : 3;
+function axisTicks(leaseStart: CalendarDate, leaseEnd: CalendarDate, leaseEndDay: number): AxisTick[] {
+  const stepMonths = leaseEndDay >= 730 ? 12 : leaseEndDay >= 365 ? 6 : 3;
   // Leave at least half a step before Lease End so the last two labels don't collide.
-  const lastTickDay = leaseTerm - (stepMonths * 30) / 2;
+  const lastTickDay = leaseEndDay - (stepMonths * 30) / 2;
   const ticks: AxisTick[] = [{ day: 0, date: leaseStart }];
   for (let months = stepMonths; ; months += stepMonths) {
     const date = addMonths(leaseStart, months);
@@ -74,7 +76,7 @@ function axisTicks(leaseStart: CalendarDate, leaseEnd: CalendarDate, leaseTerm: 
     if (day > lastTickDay) break;
     ticks.push({ day, date });
   }
-  ticks.push({ day: leaseTerm, date: leaseEnd });
+  ticks.push({ day: leaseEndDay, date: leaseEnd });
   return ticks;
 }
 
