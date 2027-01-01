@@ -3,6 +3,7 @@ import { findReadingConflicts } from '../domain';
 import { formatDate, formatKm } from '../format';
 import type { AppState } from '../storage';
 import { exportBackup } from './backupFile';
+import { Icon } from './Icon';
 import { ImportBackupButton } from './ImportBackupButton';
 import { LeaseForm } from './LeaseForm';
 import { readingLogErrorMessage } from './readingLogErrorMessage';
@@ -54,7 +55,7 @@ export function SettingsScreen({ state, onChange }: SettingsScreenProps) {
           שמרו קובץ גיבוי ב״קבצים״ או ב־iCloud. ייבוא גיבוי מחליף את כל הנתונים הנוכחיים.
         </p>
         <button type="button" className="button-primary" onClick={() => void exportBackup(state)}>
-          ייצוא גיבוי
+          <Icon name="download" size={18} /> ייצוא גיבוי
         </button>
         <ImportBackupButton
           onImport={(restored) => {

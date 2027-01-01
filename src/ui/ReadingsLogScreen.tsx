@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CalendarDate, OdometerReading, ReadingLogError } from '../domain';
 import { formatDate, formatKm } from '../format';
+import { Icon } from './Icon';
 import { ReadingForm } from './ReadingForm';
 
 interface ReadingsLogScreenProps {
@@ -38,6 +39,9 @@ export function ReadingsLogScreen({ readings, onAdd, onEdit, onDelete }: Reading
             </li>
           ) : (
             <li key={reading.date} className="reading-row">
+              <span className="reading-dot" aria-hidden="true">
+                <Icon name="gauge" size={18} />
+              </span>
               <div className="reading-text">
                 <span className="reading-odometer">{formatKm(reading.odometer)} ק״מ</span>
                 <span className="reading-date">{formatDate(reading.date)}</span>
@@ -45,21 +49,21 @@ export function ReadingsLogScreen({ readings, onAdd, onEdit, onDelete }: Reading
               <div className="reading-actions">
                 <button
                   type="button"
-                  className="button-link"
+                  className="icon-button"
                   aria-label={`עריכת הקריאה מ־${formatDate(reading.date)}`}
                   onClick={() => setEditing(reading.date)}
                 >
-                  עריכה
+                  <Icon name="pencil" size={18} />
                 </button>
                 <button
                   type="button"
-                  className="button-link button-destructive"
+                  className="icon-button icon-button-destructive"
                   aria-label={`מחיקת הקריאה מ־${formatDate(reading.date)}`}
                   onClick={() => {
                     if (window.confirm(`למחוק את הקריאה מ־${formatDate(reading.date)}?`)) onDelete(reading.date);
                   }}
                 >
-                  מחיקה
+                  <Icon name="trash" size={18} />
                 </button>
               </div>
             </li>

@@ -1,7 +1,8 @@
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceDot,
   Tooltip,
   XAxis,
@@ -39,12 +40,18 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
         </li>
       </ul>
       <div className="chart-plot" dir="ltr" aria-hidden="true">
-        <LineChart
+        <ComposedChart
           responsive
           style={{ width: '100%', height: 220 }}
           data={chart.points}
           margin={{ top: 20, right: 24, bottom: 0, left: 0 }}
         >
+          <defs>
+            <linearGradient id="readings-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--grad-a)" stopOpacity={0.45} />
+              <stop offset="100%" stopColor="var(--grad-b)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="day"
@@ -80,15 +87,16 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
             className="chart-ideal"
             isAnimationActive={false}
           />
-          <Line
+          <Area
             dataKey="leaseKilometers"
             name={READINGS_NAME}
-            type="linear"
+            type="monotone"
             connectNulls
+            fill="url(#readings-area)"
             dot={{ r: 4, className: 'chart-dot' }}
-            activeDot={{ r: 6, className: 'chart-dot' }}
+            activeDot={{ r: 7, className: 'chart-dot chart-dot-active' }}
             className="chart-readings"
-            isAnimationActive={false}
+            animationDuration={900}
           />
           <ReferenceDot
             x={chart.latest.day}
@@ -101,7 +109,7 @@ export function ReadingsChart({ chart }: { chart: LeaseChart }) {
               fill: 'var(--color-text)',
             }}
           />
-        </LineChart>
+        </ComposedChart>
       </div>
       <table className="visually-hidden">
         <caption>ק״מ בליסינג מול המסלול האידיאלי</caption>

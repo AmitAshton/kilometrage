@@ -1,6 +1,7 @@
 import { useId, type ChangeEvent } from 'react';
 import { readBackup, type AppState } from '../storage';
 import { backupErrorMessage } from './backupErrorMessage';
+import { Icon } from './Icon';
 
 interface ImportBackupButtonProps {
   onImport: (state: AppState) => void;
@@ -24,7 +25,7 @@ export function ImportBackupButton({ onImport, onError }: ImportBackupButtonProp
   return (
     <>
       <label htmlFor={id} className="button-secondary">
-        ייבוא מגיבוי
+        <Icon name="upload" size={18} /> ייבוא מגיבוי
       </label>
       <input
         id={id}
